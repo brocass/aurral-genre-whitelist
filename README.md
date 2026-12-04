@@ -17,15 +17,15 @@ Common subgenres map to approved parents: *Leftfield* → Electronic, *Tech Hous
 
 ## The whitelist
 
-The approved genres come from four places:
+The whitelist is the **Approved genres** setting: enter your genres comma-separated, like `electronic, indie, rock`, and those are the only genres the plugin keeps — everything else is mapped through the if-then rules below or dropped. Leave it empty for the built-in list of 38 genres (Electronic, House, Techno, Indie, …).
 
-1. **Built-in**: the curated list (38 genres: Electronic, House, Techno, Indie, …) and 309 subgenre mappings (*Leftfield* → Electronic, *Tech House* → House + Techno, *Boom Bap* → Hip Hop, …), always active.
-2. **"Use Aurral's full genre list"** (setting): adds MusicBrainz's complete genre taxonomy — 2,209 genres, the same list Aurral's own tag suggestions read from — to the whitelist.
-3. **"Extra approved genres"** (setting): any comma-separated genres you want to approve, like `Cumbia, Chiptune`.
-4. **"If = then mappings"** (setting): maps unapproved genres to approved ones. Pairs are separated by `|`, several targets by `;`:
-   ```
-   cumbia = Latin | chiptune = Electronic | folk rock = Folk;Rock
-   ```
+The **If = then mappings** setting handles subgenres. Pairs are separated by `|`, several targets by `;`:
+
+```
+cumbia = Latin | chiptune = Electronic | folk rock = Folk;Rock
+```
+
+The built-in aliases (309 of them: *Leftfield* → Electronic, *Tech House* → House + Techno, *Boom Bap* → Hip Hop, …) always apply on top.
 
 A file whose only genres are unapproved keeps them — unknown genres are never silently deleted.
 
@@ -35,7 +35,6 @@ Turn on **Dry run** in the plugin's settings to log what the plugin would change
 
 ## Notes
 
-- The full genre list is MusicBrainz's taxonomy, exactly what Aurral's tag suggestions read from, so anything the tag typeahead offers can be whitelisted.
-- Plugin settings are plain text fields today; a chips-and-typeahead setting like the flow editor's "Only these tags" box needs support in Aurral itself (feature request filed upstream).
+- The **Approved genres** box is a plain text field today. The chips-and-typeahead input from the flow editor's "Only these tags" box needs support in Aurral itself — feature request filed upstream ([#2531](https://github.com/lklynet/aurral/issues/2531)); once that ships, the plugin's setting becomes that exact input.
 - Tag writing uses the same taglib the Metadata plugin uses (taglib-wasm), so genres are written the way Aurral's own plugins write them.
 - Plugins are in beta; expect to update this plugin when Aurral's plugin API changes.

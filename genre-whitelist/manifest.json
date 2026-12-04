@@ -1,7 +1,7 @@
 {
   "id": "genre-whitelist",
   "name": "Genre Whitelist",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "api": 1,
   "description": "Keeps every file's genre tag inside your approved whitelist. Maps common subgenres to approved parents after every download, and sweeps the Library every 15 minutes for files other tools retag, like Lidarr's imports.",
   "repository": "https://github.com/brocass/aurral-genre-whitelist",
@@ -10,17 +10,11 @@
   ],
   "settings": [
     {
-      "key": "fullList",
-      "label": "Use Aurral's full genre list",
-      "type": "boolean",
-      "help": "Adds MusicBrainz's complete genre taxonomy (2,209 genres) — the same list Aurral's tag suggestions read from — to the approved whitelist."
-    },
-    {
       "key": "genres",
-      "label": "Extra approved genres",
+      "label": "Approved genres",
       "type": "text",
       "required": false,
-      "help": "Comma-separated genres to approve on top of the built-in list, like Cumbia, Chiptune. The 38 built-in genres always apply."
+      "help": "Your whitelist, comma-separated, like electronic, indie, rock. These are the only genres the plugin keeps. Leave empty for the built-in list of 38."
     },
     {
       "key": "aliases",

@@ -4,7 +4,6 @@
 // House", "Boom Bap"), which un-does any earlier normalisation, so the plugin
 // runs this on download.finished, after Aurral's own tag write.
 import { WHITELIST, ALIASES } from "./genre-data.js";
-import { MUSICBRAINZ_GENRES } from "./musicbrainz-genres.js";
 import { kindOf, openFile, tagsOf, rewrite, UnsupportedFile } from "./tags.js";
 import { Id3v2FrameIdentifiers, Id3v2FrameClassType } from "./tags.js";
 
@@ -21,7 +20,10 @@ export function normaliseKey(value) {
 
 // A Lookup holds everything canonicalise needs: the map from normalised keys
 // to approved display names, and the display names for segmentation.
-export function buildLookup({ extraGenres = [], extraAliases = {}, fullList = false } = {}) {
+// approvedGenres replaces the embedded whitelist entirely when given; the
+// embedded aliases always apply, and extraAliases (the if-then box) add to
+// them.
+export function buildLookup({ approvedGenres = [], extraAliases = {} } = {}) {
   const whitelist = [];
   const approved = new Set();
   const push = (genre) => {
@@ -31,9 +33,8 @@ export function buildLookup({ extraGenres = [], extraAliases = {}, fullList = fa
       whitelist.push(genre);
     }
   };
-  for (const genre of WHITELIST) push(genre);
-  if (fullList) for (const genre of MUSICBRAINZ_GENRES) push(genre);
-  for (const genre of extraGenres) push(genre);
+  const source = approvedGenres.length ? approvedGenres : WHITELIST;
+  for (const genre of source) push(genre);
 
   const lookup = new Map();
   for (const genre of whitelist) {
@@ -78,7 +79,7 @@ export function lookupFor(options) {
 
 // The embedded whitelist and aliases only, for callers without settings.
 export function defaultLookup() {
-  return lookupFor({ extraGenres: [], extraAliases: {}, fullList: false });
+  return lookupFor({ approvedGenres: [], extraAliases: {} });
 }
 
 // Split raw tag values into individual genre tokens. A spaced hyphen is a

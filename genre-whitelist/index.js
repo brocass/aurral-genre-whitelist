@@ -7,8 +7,6 @@
 // else. The whitelist comes from the embedded list, plus the plugin's
 // settings: Aurral's full MusicBrainz taxonomy, extra genres, and if-then
 // alias mappings.
-import { WHITELIST } from "./lib/genre-data.js";
-import { MUSICBRAINZ_GENRES } from "./lib/musicbrainz-genres.js";
 import { normaliseGenreTag, lookupFor, normaliseKey } from "./lib/genres.js";
 import { sweepGenres } from "./lib/sweep.js";
 
@@ -49,24 +47,21 @@ function parseAliases(value) {
 
 function lookupFromSettings(settings) {
   return lookupFor({
-    extraGenres: parseGenres(settings.genres),
+    approvedGenres: parseGenres(settings.genres),
     extraAliases: parseAliases(settings.aliases),
-    fullList: settings.fullList === true,
   });
 }
 
 export default {
   async test({ settings }) {
     const lookup = lookupFromSettings(settings);
-    const parts = [WHITELIST.length + " built-in genres"];
-    if (settings.fullList === true)
-      parts.push("Aurral's full MusicBrainz taxonomy (" + MUSICBRAINZ_GENRES.length + " genres)");
-    const extra = parseGenres(settings.genres).length;
-    if (extra) parts.push(extra + " extra genre" + (extra === 1 ? "" : "s") + " from the settings");
+    const source = parseGenres(settings.genres).length
+      ? "the Approved genres setting"
+      : "the built-in list";
     return {
       message:
-        "Whitelist loaded: " + lookup.whitelist.length + " approved genres (" + parts.join(", ") +
-        "). New downloads are normalised on arrival, and the Library is swept every 15 minutes.",
+        "Whitelist loaded: " + lookup.whitelist.length + " approved genres from " + source +
+        ". New downloads are normalised on arrival, and the Library is swept every 15 minutes.",
     };
   },
 
