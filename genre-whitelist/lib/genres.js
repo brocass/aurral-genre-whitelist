@@ -3,7 +3,6 @@
 // with the album's top-5 provider genres (raw names like "Leftfield", "Tech
 // House", "Boom Bap"), which un-does any earlier normalisation, so the plugin
 // runs this on download.finished, after Aurral's own tag write.
-import { WHITELIST, ALIASES } from "./genre-data.js";
 import { kindOf, openFile, tagsOf, rewrite, UnsupportedFile } from "./tags.js";
 import { Id3v2FrameIdentifiers, Id3v2FrameClassType } from "./tags.js";
 
@@ -19,22 +18,21 @@ export function normaliseKey(value) {
 }
 
 // A Lookup holds everything canonicalise needs: the map from normalised keys
-// to approved display names, and the display names for segmentation.
-// approvedGenres replaces the embedded whitelist entirely when given; the
-// embedded aliases always apply, and extraAliases (the if-then box) add to
-// them.
+// to approved display names, and the display names for segmentation. The
+// approved genres come from the plugin's settings alone — nothing is built
+// in, so every user keeps their own taste in their own settings. With no
+// whitelist the lookup approves nothing, and the empty-result rule leaves
+// every tag untouched.
 export function buildLookup({ approvedGenres = [], extraAliases = {} } = {}) {
   const whitelist = [];
   const approved = new Set();
-  const push = (genre) => {
+  for (const genre of approvedGenres) {
     const key = normaliseKey(genre);
     if (key && !approved.has(key)) {
       approved.add(key);
       whitelist.push(genre);
     }
-  };
-  const source = approvedGenres.length ? approvedGenres : WHITELIST;
-  for (const genre of source) push(genre);
+  }
 
   const lookup = new Map();
   for (const genre of whitelist) {
@@ -47,9 +45,6 @@ export function buildLookup({ approvedGenres = [], extraAliases = {} } = {}) {
     const found = whitelist.find((genre) => normaliseKey(genre) === wanted);
     return found ?? target;
   };
-  for (const [alias, targets] of Object.entries(ALIASES)) {
-    lookup.set(alias, targets.map(resolveTarget));
-  }
   for (const [alias, targets] of Object.entries(extraAliases)) {
     const key = normaliseKey(alias);
     if (key) lookup.set(key, targets.map(resolveTarget));
@@ -77,7 +72,7 @@ export function lookupFor(options) {
   return cachedLookup;
 }
 
-// The embedded whitelist and aliases only, for callers without settings.
+// The lookup with no settings, for callers without them.
 export function defaultLookup() {
   return lookupFor({ approvedGenres: [], extraAliases: {} });
 }

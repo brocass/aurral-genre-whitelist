@@ -17,15 +17,14 @@ Common subgenres map to approved parents: *Leftfield* → Electronic, *Tech Hous
 
 ## The whitelist
 
-The whitelist is the **Approved genres** setting: enter your genres comma-separated, like `electronic, indie, rock`, and those are the only genres the plugin keeps — everything else is mapped through the if-then rules below or dropped. Leave it empty for the built-in list of 38 genres (Electronic, House, Techno, Indie, …).
+Nothing is built in — your taste lives entirely in the plugin's settings:
 
-The **If = then mappings** setting handles subgenres. Pairs are separated by `|`, several targets by `;`:
+- **Approved genres**: your whitelist, comma-separated, like `electronic, indie, rock`. Those are the only genres the plugin keeps; everything else is mapped through the if-then rules below or dropped. With no whitelist the plugin leaves every tag alone.
+- **If = then mappings**: maps unapproved genres to approved ones. Pairs are separated by `|`, several targets by `;`:
 
-```
-cumbia = Latin | chiptune = Electronic | folk rock = Folk;Rock
-```
-
-The built-in aliases (309 of them: *Leftfield* → Electronic, *Tech House* → House + Techno, *Boom Bap* → Hip Hop, …) always apply on top.
+  ```
+  cumbia = Latin | chiptune = Electronic | folk rock = Folk;Rock
+  ```
 
 A file whose only genres are unapproved keeps them — unknown genres are never silently deleted.
 

@@ -1,12 +1,11 @@
-// Keeps every file in the Library inside an approved genre whitelist. Aurral
-// stamps each download with the album's top-5 provider genres (raw names like
-// "Leftfield", "Tech House", "Boom Bap"), and Lidarr imports its own downloads
-// into the Library folder and tags them with its own MusicBrainz genres, so
-// genre tags need constant correction from two directions: the
-// download.finished event for Aurral's pipeline, and a sweep for everything
-// else. The whitelist comes from the embedded list, plus the plugin's
-// settings: Aurral's full MusicBrainz taxonomy, extra genres, and if-then
-// alias mappings.
+// Keeps every file in the Library inside the user's approved genre whitelist.
+// Aurral stamps each download with the album's top-5 provider genres (raw
+// names like "Leftfield", "Tech House", "Boom Bap"), and Lidarr imports its
+// own downloads into the Library folder and tags them with its own
+// MusicBrainz genres, so genre tags need constant correction from two
+// directions: the download.finished event for Aurral's pipeline, and a sweep
+// for everything else. The whitelist, the subgenre mappings, everything —
+// lives in the plugin's settings, so every user keeps their own taste.
 import { normaliseGenreTag, lookupFor, normaliseKey } from "./lib/genres.js";
 import { sweepGenres } from "./lib/sweep.js";
 
@@ -55,12 +54,17 @@ function lookupFromSettings(settings) {
 export default {
   async test({ settings }) {
     const lookup = lookupFromSettings(settings);
-    const source = parseGenres(settings.genres).length
-      ? "the Approved genres setting"
-      : "the built-in list";
+    if (!lookup.whitelist.length) {
+      return {
+        message:
+          "No whitelist configured yet. Add your genres under Approved genres (comma-separated, like electronic, indie, rock), and if-then mappings for subgenres if you want them.",
+      };
+    }
+    const aliases = Object.keys(parseAliases(settings.aliases)).length;
     return {
       message:
-        "Whitelist loaded: " + lookup.whitelist.length + " approved genres from " + source +
+        "Whitelist loaded: " + lookup.whitelist.length + " approved genres" +
+        (aliases ? " and " + aliases + " if-then mapping" + (aliases === 1 ? "" : "s") : "") +
         ". New downloads are normalised on arrival, and the Library is swept every 15 minutes.",
     };
   },

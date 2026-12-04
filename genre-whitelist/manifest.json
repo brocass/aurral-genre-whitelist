@@ -1,9 +1,9 @@
 {
   "id": "genre-whitelist",
   "name": "Genre Whitelist",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "api": 1,
-  "description": "Keeps every file's genre tag inside your approved whitelist. Maps common subgenres to approved parents after every download, and sweeps the Library every 15 minutes for files other tools retag, like Lidarr's imports.",
+  "description": "Keeps every file's genre tag inside your approved whitelist. Normalises tags after every download and sweeps the Library every 15 minutes for files other tools retag, like Lidarr's imports.",
   "repository": "https://github.com/brocass/aurral-genre-whitelist",
   "uses": [
     "Your Library folder's files"
@@ -14,7 +14,7 @@
       "label": "Approved genres",
       "type": "text",
       "required": false,
-      "help": "Your whitelist, comma-separated, like electronic, indie, rock. These are the only genres the plugin keeps. Leave empty for the built-in list of 38."
+      "help": "Your whitelist, comma-separated, like electronic, indie, rock. These are the only genres the plugin keeps. Nothing is built in: with no whitelist the plugin leaves every tag alone."
     },
     {
       "key": "aliases",
