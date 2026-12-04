@@ -4,16 +4,69 @@
 // into the Library folder and tags them with its own MusicBrainz genres, so
 // genre tags need constant correction from two directions: the
 // download.finished event for Aurral's pipeline, and a sweep for everything
-// else. The whitelist and aliases live in lib/genre-data.js.
+// else. The whitelist comes from the embedded list, plus the plugin's
+// settings: Aurral's full MusicBrainz taxonomy, extra genres, and if-then
+// alias mappings.
 import { WHITELIST } from "./lib/genre-data.js";
-import { normaliseGenreTag } from "./lib/genres.js";
+import { MUSICBRAINZ_GENRES } from "./lib/musicbrainz-genres.js";
+import { normaliseGenreTag, lookupFor, normaliseKey } from "./lib/genres.js";
 import { sweepGenres } from "./lib/sweep.js";
 
+// "Electronic, Indie Pop" or one genre per line -> extra whitelist entries.
+function parseGenres(value) {
+  const seen = new Set();
+  const genres = [];
+  for (const part of String(value ?? "").split(/[,;|\n\r]+/)) {
+    const genre = part.trim();
+    const key = normaliseKey(genre);
+    if (genre && !seen.has(key)) {
+      seen.add(key);
+      genres.push(genre);
+    }
+  }
+  return genres;
+}
+
+// The if-then box: "raw genre = Approved genre(s)" pairs, separated by | or
+// newlines, with multiple targets joined by ; or ,. Like
+// "cumbia = Latin | chiptune = Electronic | folk rock = Folk;Rock".
+function parseAliases(value) {
+  const aliases = {};
+  for (const pair of String(value ?? "").split(/\||\n\r?/)) {
+    const at = pair.indexOf("=");
+    if (at <= 0) continue;
+    const raw = pair.slice(0, at).trim();
+    const targets = pair
+      .slice(at + 1)
+      .split(/[;,]/)
+      .map((target) => target.trim())
+      .filter(Boolean);
+    const key = normaliseKey(raw);
+    if (key && targets.length) aliases[key] = targets;
+  }
+  return aliases;
+}
+
+function lookupFromSettings(settings) {
+  return lookupFor({
+    extraGenres: parseGenres(settings.genres),
+    extraAliases: parseAliases(settings.aliases),
+    fullList: settings.fullList === true,
+  });
+}
+
 export default {
-  async test() {
+  async test({ settings }) {
+    const lookup = lookupFromSettings(settings);
+    const parts = [WHITELIST.length + " built-in genres"];
+    if (settings.fullList === true)
+      parts.push("Aurral's full MusicBrainz taxonomy (" + MUSICBRAINZ_GENRES.length + " genres)");
+    const extra = parseGenres(settings.genres).length;
+    if (extra) parts.push(extra + " extra genre" + (extra === 1 ? "" : "s") + " from the settings");
     return {
       message:
-        "Whitelist loaded: " + WHITELIST.length + " approved genres. New downloads are normalised on arrival, and the Library is swept every 15 minutes.",
+        "Whitelist loaded: " + lookup.whitelist.length + " approved genres (" + parts.join(", ") +
+        "). New downloads are normalised on arrival, and the Library is swept every 15 minutes.",
     };
   },
 
@@ -27,7 +80,7 @@ export default {
       if (!filePath) return;
       const dryRun = settings.dryRun === true;
       try {
-        const result = await normaliseGenreTag(filePath, { dryRun });
+        const result = await normaliseGenreTag(filePath, { dryRun, lookup: lookupFromSettings(settings) });
         if (!result) {
           console.log("Skipped genre normalisation for " + filePath + ": a format the plugin can't tag.");
         } else if (result.changed) {
@@ -53,6 +106,7 @@ export default {
         libraryFolder,
         dataFolder,
         dryRun: settings.dryRun === true,
+        lookup: lookupFromSettings(settings),
       });
       if (summary.changed || summary.candidates) {
         console.log(

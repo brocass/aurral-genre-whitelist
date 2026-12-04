@@ -1,7 +1,7 @@
 {
   "id": "genre-whitelist",
   "name": "Genre Whitelist",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "api": 1,
   "description": "Keeps every file's genre tag inside your approved whitelist. Maps common subgenres to approved parents after every download, and sweeps the Library every 15 minutes for files other tools retag, like Lidarr's imports.",
   "repository": "https://github.com/brocass/aurral-genre-whitelist",
@@ -9,6 +9,26 @@
     "Your Library folder's files"
   ],
   "settings": [
+    {
+      "key": "fullList",
+      "label": "Use Aurral's full genre list",
+      "type": "boolean",
+      "help": "Adds MusicBrainz's complete genre taxonomy (2,209 genres) — the same list Aurral's tag suggestions read from — to the approved whitelist."
+    },
+    {
+      "key": "genres",
+      "label": "Extra approved genres",
+      "type": "text",
+      "required": false,
+      "help": "Comma-separated genres to approve on top of the built-in list, like Cumbia, Chiptune. The 38 built-in genres always apply."
+    },
+    {
+      "key": "aliases",
+      "label": "If = then mappings",
+      "type": "text",
+      "required": false,
+      "help": "Maps unapproved genres to approved ones, one pair per |: cumbia = Latin | chiptune = Electronic. Several targets join with ;, like folk rock = Folk;Rock."
+    },
     {
       "key": "dryRun",
       "label": "Dry run",

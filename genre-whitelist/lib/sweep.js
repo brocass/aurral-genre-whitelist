@@ -54,7 +54,7 @@ async function* audioFiles(root) {
 // last run, oldest first. Returns a summary. The bookmark only advances past
 // what was actually handled, so a run that runs out of time leaves the rest
 // for the next one.
-export async function sweepGenres({ libraryFolder, dataFolder, budgetMs = BUDGET_MS, dryRun = false, firstRunLookbackMs = 2 * 60 * 60 * 1000 }) {
+export async function sweepGenres({ libraryFolder, dataFolder, budgetMs = BUDGET_MS, dryRun = false, firstRunLookbackMs = 2 * 60 * 60 * 1000, lookup }) {
   const started = Date.now();
   const previous = await readSince(dataFolder);
   // The very first run looks back a little, so files another tool retagged
@@ -80,7 +80,7 @@ export async function sweepGenres({ libraryFolder, dataFolder, budgetMs = BUDGET
     if (Date.now() - started > budgetMs) break;
     checked++;
     try {
-      const result = await normaliseGenreTag(filePath, { dryRun });
+      const result = await normaliseGenreTag(filePath, { dryRun, lookup });
       if (result && result.changed) {
         changed++;
         console.log(

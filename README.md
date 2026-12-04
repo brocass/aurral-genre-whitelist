@@ -17,7 +17,17 @@ Common subgenres map to approved parents: *Leftfield* → Electronic, *Tech Hous
 
 ## The whitelist
 
-The approved genres and the alias mappings are embedded in [`genre-whitelist/lib/genre-data.js`](genre-whitelist/lib/genre-data.js), generated from a host-side whitelist file. Edit that file to add or remove approved genres and aliases, then update the plugin.
+The approved genres come from four places:
+
+1. **Built-in**: the curated list (38 genres: Electronic, House, Techno, Indie, …) and 309 subgenre mappings (*Leftfield* → Electronic, *Tech House* → House + Techno, *Boom Bap* → Hip Hop, …), always active.
+2. **"Use Aurral's full genre list"** (setting): adds MusicBrainz's complete genre taxonomy — 2,209 genres, the same list Aurral's own tag suggestions read from — to the whitelist.
+3. **"Extra approved genres"** (setting): any comma-separated genres you want to approve, like `Cumbia, Chiptune`.
+4. **"If = then mappings"** (setting): maps unapproved genres to approved ones. Pairs are separated by `|`, several targets by `;`:
+   ```
+   cumbia = Latin | chiptune = Electronic | folk rock = Folk;Rock
+   ```
+
+A file whose only genres are unapproved keeps them — unknown genres are never silently deleted.
 
 ## Dry run
 
@@ -25,5 +35,7 @@ Turn on **Dry run** in the plugin's settings to log what the plugin would change
 
 ## Notes
 
+- The full genre list is MusicBrainz's taxonomy, exactly what Aurral's tag suggestions read from, so anything the tag typeahead offers can be whitelisted.
+- Plugin settings are plain text fields today; a chips-and-typeahead setting like the flow editor's "Only these tags" box needs support in Aurral itself (feature request filed upstream).
 - Tag writing uses the same taglib the Metadata plugin uses (taglib-wasm), so genres are written the way Aurral's own plugins write them.
 - Plugins are in beta; expect to update this plugin when Aurral's plugin API changes.

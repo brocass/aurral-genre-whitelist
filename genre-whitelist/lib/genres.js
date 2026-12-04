@@ -4,6 +4,7 @@
 // House", "Boom Bap"), which un-does any earlier normalisation, so the plugin
 // runs this on download.finished, after Aurral's own tag write.
 import { WHITELIST, ALIASES } from "./genre-data.js";
+import { MUSICBRAINZ_GENRES } from "./musicbrainz-genres.js";
 import { kindOf, openFile, tagsOf, rewrite, UnsupportedFile } from "./tags.js";
 import { Id3v2FrameIdentifiers, Id3v2FrameClassType } from "./tags.js";
 
@@ -18,37 +19,67 @@ export function normaliseKey(value) {
   return text.replace(/\s+/g, " ").trim();
 }
 
-function buildLookup() {
-  const lookup = new Map();
-  const put = (key, targets) => lookup.set(key, targets);
-  for (const genre of WHITELIST) {
+// A Lookup holds everything canonicalise needs: the map from normalised keys
+// to approved display names, and the display names for segmentation.
+export function buildLookup({ extraGenres = [], extraAliases = {}, fullList = false } = {}) {
+  const whitelist = [];
+  const approved = new Set();
+  const push = (genre) => {
     const key = normaliseKey(genre);
-    if (!lookup.has(key)) put(key, [genre]);
+    if (key && !approved.has(key)) {
+      approved.add(key);
+      whitelist.push(genre);
+    }
+  };
+  for (const genre of WHITELIST) push(genre);
+  if (fullList) for (const genre of MUSICBRAINZ_GENRES) push(genre);
+  for (const genre of extraGenres) push(genre);
+
+  const lookup = new Map();
+  for (const genre of whitelist) {
+    const key = normaliseKey(genre);
+    if (!lookup.has(key)) lookup.set(key, [genre]);
   }
+  const resolveTarget = (target) => {
+    if (approved.has(normaliseKey(target))) return target;
+    const wanted = normaliseKey(target);
+    const found = whitelist.find((genre) => normaliseKey(genre) === wanted);
+    return found ?? target;
+  };
   for (const [alias, targets] of Object.entries(ALIASES)) {
-    put(
-      alias,
-      targets.map((target) => {
-        if (WHITELIST.includes(target)) return target;
-        const wanted = normaliseKey(target);
-        const found = WHITELIST.find((genre) => normaliseKey(genre) === wanted);
-        return found ?? target;
-      }),
-    );
+    lookup.set(alias, targets.map(resolveTarget));
   }
-  return lookup;
+  for (const [alias, targets] of Object.entries(extraAliases)) {
+    const key = normaliseKey(alias);
+    if (key) lookup.set(key, targets.map(resolveTarget));
+  }
+
+  // The display names every lookup can produce, keyed by their lowercased text.
+  const segmentNames = new Map();
+  for (const targets of lookup.values())
+    for (const target of targets)
+      if (!segmentNames.has(target.toLowerCase())) segmentNames.set(target.toLowerCase(), target);
+
+  return { whitelist, lookup, segmentNames };
 }
 
-const LOOKUP = buildLookup();
+let cachedKey = null;
+let cachedLookup = null;
 
-// The display names every lookup can produce, keyed by their lowercased text.
-const SEGMENT_NAMES = (() => {
-  const names = new Map();
-  for (const targets of LOOKUP.values())
-    for (const target of targets)
-      if (!names.has(target.toLowerCase())) names.set(target.toLowerCase(), target);
-  return names;
-})();
+// The lookup for a settings shape, rebuilt only when the settings change.
+export function lookupFor(options) {
+  const key = JSON.stringify(options ?? {});
+  if (key !== cachedKey) {
+    cachedLookup = buildLookup(options ?? {});
+    cachedKey = key;
+  }
+  return cachedLookup;
+}
+
+// The embedded whitelist and aliases only, for callers without settings.
+export function defaultLookup() {
+  return lookupFor({ extraGenres: [], extraAliases: {}, fullList: false });
+}
 
 // Split raw tag values into individual genre tokens. A spaced hyphen is a
 // separator ("Indie - Pop"), but an unspaced one is part of the name
@@ -68,7 +99,7 @@ export function splitGenres(values) {
 // Split a space-joined tag into consecutive approved genres. Only accepts when
 // every word of the token is consumed by a whitelist name, so unknown genres
 // never get silently rewritten.
-function segmentMultiGenre(token) {
+function segmentMultiGenre(token, segmentNames) {
   const words = token.split(" ");
   if (words.length < 2) return null;
   const result = [];
@@ -77,8 +108,8 @@ function segmentMultiGenre(token) {
     let matched = null;
     for (let length = Math.min(4, words.length - i); length > 0; length--) {
       const phrase = words.slice(i, i + length).join(" ").toLowerCase();
-      if (SEGMENT_NAMES.has(phrase)) {
-        matched = SEGMENT_NAMES.get(phrase);
+      if (segmentNames.has(phrase)) {
+        matched = segmentNames.get(phrase);
         i += length;
         break;
       }
@@ -91,15 +122,15 @@ function segmentMultiGenre(token) {
 
 // Unique approved genres for the tokens, preserving first-seen order. Tokens
 // with no approved meaning are dropped.
-export function canonicalise(tokens) {
+export function canonicalise(tokens, { lookup, segmentNames } = defaultLookup()) {
   const result = [];
   const seen = new Set();
   for (const token of tokens) {
     const key = normaliseKey(token);
     if (!key) continue;
-    let targets = LOOKUP.get(key);
+    let targets = lookup.get(key);
     if (!targets && token.includes(" ")) {
-      const segmented = segmentMultiGenre(key);
+      const segmented = segmentMultiGenre(key, segmentNames);
       if (segmented) targets = segmented;
     }
     if (!targets) continue;
@@ -145,13 +176,13 @@ export function storedGenres(filePath) {
 // Returns { changed, before, after }, or null when the file can't be tagged.
 // An empty result keeps the original tag, so files whose only genres are
 // unapproved keep them, as on the host. With dryRun, nothing is written.
-export async function normaliseGenreTag(filePath, { dryRun = false } = {}) {
+export async function normaliseGenreTag(filePath, { dryRun = false, lookup } = {}) {
   const kind = kindOf(filePath);
   if (kind === "other") return null;
   try {
     const stored = storedGenres(filePath);
     const tokens = splitGenres(stored);
-    const approved = canonicalise(tokens);
+    const approved = canonicalise(tokens, lookup);
     const before = tokens.join(";");
     const after = approved.join(";");
     if (before === after || !approved.length) return { changed: false, before, after };
