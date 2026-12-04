@@ -1,0 +1,27 @@
+{
+  "id": "genre-whitelist",
+  "name": "Genre Whitelist",
+  "version": "0.1.0",
+  "api": 1,
+  "description": "Keeps every file's genre tag inside your approved whitelist. Maps common subgenres to approved parents after every download, and sweeps the Library every 15 minutes for files other tools retag, like Lidarr's imports.",
+  "repository": "https://github.com/brocass/aurral-genre-whitelist",
+  "uses": [
+    "Your Library folder's files"
+  ],
+  "settings": [
+    {
+      "key": "dryRun",
+      "label": "Dry run",
+      "type": "boolean",
+      "help": "Logs what the plugin would change, under plugin:genre-whitelist in Aurral's log, without changing any file."
+    }
+  ],
+  "test": true,
+  "actions": [],
+  "events": ["download.finished"],
+  "downloadSource": null,
+  "importList": null,
+  "radio": false,
+  "schedule": "15m",
+  "apiAccess": false
+}
