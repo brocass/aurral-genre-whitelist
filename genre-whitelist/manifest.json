@@ -1,7 +1,7 @@
 {
   "id": "genre-whitelist",
   "name": "Genre Whitelist",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "api": 1,
   "description": "Keeps every file's genre tag inside the approved whitelist. Normalises tags after every download and sweeps the Library every 15 minutes for files other tools retag, like Lidarr's imports.",
   "repository": "https://github.com/brocass/aurral-genre-whitelist",
@@ -11,10 +11,10 @@
   "settings": [
     {
       "key": "genres",
-      "label": "Approved genres",
+      "label": "Extra approved genres",
       "type": "text",
       "required": false,
-      "help": "Replaces the built-in personal whitelist when set, comma-separated, like electronic, indie, rock. Leave empty for the built-in list of 38."
+      "help": "Adds comma-separated genres on top of the built-in personal list of 38, like Cumbia, Chiptune."
     },
     {
       "key": "aliases",

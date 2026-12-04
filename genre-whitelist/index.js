@@ -6,6 +6,7 @@
 // directions: the download.finished event for Aurral's pipeline, and a sweep
 // for everything else. The whitelist, the subgenre mappings, everything —
 // lives in the plugin's settings, so every user keeps their own taste.
+import { WHITELIST } from "./lib/genre-data.js";
 import { normaliseGenreTag, lookupFor, normaliseKey } from "./lib/genres.js";
 import { sweepGenres } from "./lib/sweep.js";
 
@@ -63,15 +64,15 @@ function lookupFromSettings(settings) {
 export default {
   async test({ settings }) {
     const lookup = lookupFromSettings(settings);
-    const source = parseGenres(settings.genres).length
-      ? "the Approved genres setting"
-      : "the built-in personal list";
+    const extra = parseGenres(settings.genres).length;
     const aliases = Object.keys(parseAliases(settings)).length;
+    const parts = [WHITELIST.length + " built-in genres"];
+    if (extra) parts.push(extra + " extra genre" + (extra === 1 ? "" : "s") + " from the settings");
+    if (aliases) parts.push(aliases + " extra if-then mapping" + (aliases === 1 ? "" : "s"));
     return {
       message:
-        "Whitelist loaded: " + lookup.whitelist.length + " approved genres from " + source +
-        (aliases ? ", plus " + aliases + " extra if-then mapping" + (aliases === 1 ? "" : "s") : "") +
-        ". New downloads are normalised on arrival, and the Library is swept every 15 minutes.",
+        "Whitelist loaded: " + lookup.whitelist.length + " approved genres (" + parts.join(", ") +
+        "). New downloads are normalised on arrival, and the Library is swept every 15 minutes.",
     };
   },
 

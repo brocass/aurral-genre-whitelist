@@ -21,18 +21,20 @@ export function normaliseKey(value) {
 // A Lookup holds everything canonicalise needs: the map from normalised keys
 // to approved display names, and the display names for segmentation. The
 // defaults are this user's own list and mappings (a personal plugin); the
-// plugin's settings, when set, replace the whitelist and add mappings.
+// plugin's settings add on top of them: extra genres join the whitelist, and
+// extra if-then mappings join (or override) the built-in ones.
 export function buildLookup({ approvedGenres = [], extraAliases = {} } = {}) {
   const whitelist = [];
   const approved = new Set();
-  const source = approvedGenres.length ? approvedGenres : WHITELIST;
-  for (const genre of source) {
+  const push = (genre) => {
     const key = normaliseKey(genre);
     if (key && !approved.has(key)) {
       approved.add(key);
       whitelist.push(genre);
     }
-  }
+  };
+  for (const genre of WHITELIST) push(genre);
+  for (const genre of approvedGenres) push(genre);
 
   const lookup = new Map();
   for (const genre of whitelist) {
