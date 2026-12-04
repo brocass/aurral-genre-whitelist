@@ -27,19 +27,28 @@ function parseGenres(value) {
 // The if-then box: "raw genre = Approved genre(s)" pairs, separated by | or
 // newlines, with multiple targets joined by ; or ,. Like
 // "cumbia = Latin | chiptune = Electronic | folk rock = Folk;Rock".
-function parseAliases(value) {
+// Text settings hold 2,000 characters each, so long lists continue in the
+// aliases2, aliases3, ... boxes, which this reads in order.
+function parseAliases(settings) {
+  const values = [];
+  for (const [key, value] of Object.entries(settings)) {
+    if (key === "aliases" || /^aliases[2-9]$/.test(key)) values.push([key, String(value ?? "")]);
+  }
+  values.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
   const aliases = {};
-  for (const pair of String(value ?? "").split(/\||\n\r?/)) {
-    const at = pair.indexOf("=");
-    if (at <= 0) continue;
-    const raw = pair.slice(0, at).trim();
-    const targets = pair
-      .slice(at + 1)
-      .split(/[;,]/)
-      .map((target) => target.trim())
-      .filter(Boolean);
-    const key = normaliseKey(raw);
-    if (key && targets.length) aliases[key] = targets;
+  for (const [, value] of values) {
+    for (const pair of String(value).split(/\||\n\r?/)) {
+      const at = pair.indexOf("=");
+      if (at <= 0) continue;
+      const raw = pair.slice(0, at).trim();
+      const targets = pair
+        .slice(at + 1)
+        .split(/[;,]/)
+        .map((target) => target.trim())
+        .filter(Boolean);
+      const key = normaliseKey(raw);
+      if (key && targets.length) aliases[key] = targets;
+    }
   }
   return aliases;
 }
@@ -47,24 +56,21 @@ function parseAliases(value) {
 function lookupFromSettings(settings) {
   return lookupFor({
     approvedGenres: parseGenres(settings.genres),
-    extraAliases: parseAliases(settings.aliases),
+    extraAliases: parseAliases(settings),
   });
 }
 
 export default {
   async test({ settings }) {
     const lookup = lookupFromSettings(settings);
-    if (!lookup.whitelist.length) {
-      return {
-        message:
-          "No whitelist configured yet. Add your genres under Approved genres (comma-separated, like electronic, indie, rock), and if-then mappings for subgenres if you want them.",
-      };
-    }
-    const aliases = Object.keys(parseAliases(settings.aliases)).length;
+    const source = parseGenres(settings.genres).length
+      ? "the Approved genres setting"
+      : "the built-in personal list";
+    const aliases = Object.keys(parseAliases(settings)).length;
     return {
       message:
-        "Whitelist loaded: " + lookup.whitelist.length + " approved genres" +
-        (aliases ? " and " + aliases + " if-then mapping" + (aliases === 1 ? "" : "s") : "") +
+        "Whitelist loaded: " + lookup.whitelist.length + " approved genres from " + source +
+        (aliases ? ", plus " + aliases + " extra if-then mapping" + (aliases === 1 ? "" : "s") : "") +
         ". New downloads are normalised on arrival, and the Library is swept every 15 minutes.",
     };
   },

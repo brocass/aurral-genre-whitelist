@@ -1,9 +1,9 @@
 {
   "id": "genre-whitelist",
   "name": "Genre Whitelist",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "api": 1,
-  "description": "Keeps every file's genre tag inside your approved whitelist. Normalises tags after every download and sweeps the Library every 15 minutes for files other tools retag, like Lidarr's imports.",
+  "description": "Keeps every file's genre tag inside the approved whitelist. Normalises tags after every download and sweeps the Library every 15 minutes for files other tools retag, like Lidarr's imports.",
   "repository": "https://github.com/brocass/aurral-genre-whitelist",
   "uses": [
     "Your Library folder's files"
@@ -14,14 +14,38 @@
       "label": "Approved genres",
       "type": "text",
       "required": false,
-      "help": "Your whitelist, comma-separated, like electronic, indie, rock. These are the only genres the plugin keeps. Nothing is built in: with no whitelist the plugin leaves every tag alone."
+      "help": "Replaces the built-in personal whitelist when set, comma-separated, like electronic, indie, rock. Leave empty for the built-in list of 38."
     },
     {
       "key": "aliases",
       "label": "If = then mappings",
       "type": "text",
       "required": false,
-      "help": "Maps unapproved genres to approved ones, one pair per |: cumbia = Latin | chiptune = Electronic. Several targets join with ;, like folk rock = Folk;Rock."
+      "help": "Maps unapproved genres to approved ones, one pair per |: cumbia = Latin | chiptune = Electronic. Several targets join with ;, like folk rock = Folk;Rock. Long lists continue in the boxes below."
+    },
+    {
+      "key": "aliases2",
+      "label": "If = then mappings (cont. 2)",
+      "type": "text",
+      "required": false
+    },
+    {
+      "key": "aliases3",
+      "label": "If = then mappings (cont. 3)",
+      "type": "text",
+      "required": false
+    },
+    {
+      "key": "aliases4",
+      "label": "If = then mappings (cont. 4)",
+      "type": "text",
+      "required": false
+    },
+    {
+      "key": "aliases5",
+      "label": "If = then mappings (cont. 5)",
+      "type": "text",
+      "required": false
     },
     {
       "key": "dryRun",
