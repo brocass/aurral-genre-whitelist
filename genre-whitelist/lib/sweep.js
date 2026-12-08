@@ -1,11 +1,14 @@
 // Sweeps the Library for files whose genre tag changed since the last run and
 // normalises them. This catches files that never see Aurral's
 // download.finished event: Lidarr imports its own downloads into the Library
-// folder and tags them itself, after the Tidarr genre hook has already run,
-// so only this sweep can fix those.
+// folder and tags them itself, Tidarr writes its own downloads straight into
+// the Library folder, so only this sweep can keep those consistent. With
+// useArtistGenres, a file whose artist already has albums in the Library gets
+// the artist's existing genres instead of the album's provider ones.
 import fs from "node:fs/promises";
 import path from "node:path";
-import { normaliseGenreTag } from "./genres.js";
+import { normaliseGenreTag, writeApprovedGenres, storedGenres, splitGenres, canonicalise } from "./genres.js";
+import { backfillArtistMap, loadMap, saveMap, recordVote, dominantFor, artistKey } from "./artist-map.js";
 
 const AUDIO_EXTENSIONS = new Set([".flac", ".mp3", ".m4a", ".aac", ".ogg", ".opus", ".wav", ".aiff"]);
 const SKIP_FOLDERS = new Set([".opencode-scratch", "node_modules"]);
@@ -54,7 +57,7 @@ async function* audioFiles(root) {
 // last run, oldest first. Returns a summary. The bookmark only advances past
 // what was actually handled, so a run that runs out of time leaves the rest
 // for the next one.
-export async function sweepGenres({ libraryFolder, dataFolder, budgetMs = BUDGET_MS, dryRun = false, firstRunLookbackMs = 2 * 60 * 60 * 1000, lookup }) {
+export async function sweepGenres({ libraryFolder, dataFolder, budgetMs = BUDGET_MS, dryRun = false, firstRunLookbackMs = 2 * 60 * 60 * 1000, lookup, useArtistGenres = false }) {
   const started = Date.now();
   const previous = await readSince(dataFolder);
   // The very first run looks back a little, so files another tool retagged
@@ -73,20 +76,43 @@ export async function sweepGenres({ libraryFolder, dataFolder, budgetMs = BUDGET
   }
   candidates.sort((a, b) => a.mtimeMs - b.mtimeMs);
 
+  const map = useArtistGenres ? await loadMap(dataFolder) : null;
+
   let checked = 0;
   let changed = 0;
+  let artistKept = 0;
   let bookmark = previous === null ? started : since + OVERLAP_MS;
   for (const { filePath, mtimeMs } of candidates) {
     if (Date.now() - started > budgetMs) break;
     checked++;
     try {
-      const result = await normaliseGenreTag(filePath, { dryRun, lookup });
+      let result = null;
+      let source = "whitelist";
+      if (map) {
+        const artistGenres = dominantFor(map, artistKey(path.basename(path.dirname(path.dirname(filePath)))));
+        if (artistGenres && artistGenres.length) {
+          result = await writeApprovedGenres(filePath, artistGenres, { dryRun });
+          source = "artist";
+          artistKept++;
+        }
+      }
+      if (!result) {
+        result = await normaliseGenreTag(filePath, { dryRun, lookup });
+      }
       if (result && result.changed) {
         changed++;
         console.log(
           "Genres for " + filePath + (dryRun ? " (dry run): " : ": ") +
-            (result.before || "<none>") + " -> " + result.after,
+            (result.before || "<none>") + " -> " + result.after + " (" + source + ")",
         );
+      }
+      // every handled file votes its final genres into the artist map
+      if (map && !dryRun) {
+        const finalTokens = splitGenres(storedGenres(filePath));
+        const approved = canonicalise(finalTokens, lookup);
+        if (approved.length) {
+          recordVote(map, path.basename(path.dirname(path.dirname(filePath))), approved);
+        }
       }
     } catch (error) {
       console.log(
@@ -102,5 +128,6 @@ export async function sweepGenres({ libraryFolder, dataFolder, budgetMs = BUDGET
   if (candidates.length === 0 || checked === candidates.length) bookmark = started;
 
   await writeSince(dataFolder, bookmark);
-  return { since, candidates: candidates.length, checked, changed };
+  if (map) await saveMap(dataFolder, map);
+  return { since, candidates: candidates.length, checked, changed, artistKept };
 }

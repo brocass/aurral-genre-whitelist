@@ -1,7 +1,7 @@
 {
   "id": "genre-whitelist",
   "name": "Genre Whitelist",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "api": 1,
   "description": "Keeps every file's genre tag inside the approved whitelist. Normalises tags after every download and sweeps the Library every 15 minutes for files other tools retag, like Lidarr's imports.",
   "repository": "https://github.com/brocass/aurral-genre-whitelist",
@@ -46,6 +46,12 @@
       "label": "If = then mappings (cont. 5)",
       "type": "text",
       "required": false
+    },
+    {
+      "key": "useArtistGenres",
+      "label": "Keep new downloads on the artist's genres",
+      "type": "boolean",
+      "help": "When a download's artist already has albums in the Library, the download keeps the artist's existing genres instead of the album's provider genres. Covers Aurral downloads on arrival, and Tidarr's and Lidarr's own imports through the sweep."
     },
     {
       "key": "dryRun",

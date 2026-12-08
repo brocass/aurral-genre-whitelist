@@ -37,3 +37,7 @@ Turn on **Dry run** in the plugin's settings to log what the plugin would change
 - The **Approved genres** box is a plain text field today. The chips-and-typeahead input from the flow editor's "Only these tags" box needs support in Aurral itself — feature request filed upstream ([#2531](https://github.com/lklynet/aurral/issues/2531)); once that ships, the plugin's setting becomes that exact input.
 - Tag writing uses the same taglib the Metadata plugin uses (taglib-wasm), so genres are written the way Aurral's own plugins write them.
 - Plugins are in beta; expect to update this plugin when Aurral's plugin API changes.
+
+## Keeping new downloads consistent with the artist
+
+With **Keep new downloads on the artist's genres** turned on, a download by an artist the Library already knows keeps that artist's existing genres — the most common genre set across their albums — instead of the album's provider genres. Unknown artists fall back to the whitelist normalisation. The plugin builds the artist map from the Library's own files (a chunked walk over several runs), so it follows the Library as it evolves. This covers all three ways music arrives: Aurral's own downloads (fixed on arrival via the download.finished event), and Tidarr's and Lidarr's own imports (fixed by the 15-minute sweep, since those never fire Aurral's event).

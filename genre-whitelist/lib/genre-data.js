@@ -39,10 +39,15 @@ export const WHITELIST = [
   "Synth Pop",
   "Techno",
   "Trip Hop",
-  "UK Garage"
+  "UK Garage",
+  "Classical",
+  "Hardcore",
+  "Bleep Techno",
+  "Detroit Techno"
 ];
 
 // Key: the normalised key of a raw genre. Value: the approved genres it stands for.
+// Whitelist entries outrank aliases with the same key (handled in genres.js).
 export const ALIASES = {
   "d and b": [
     "Drum And Bass"

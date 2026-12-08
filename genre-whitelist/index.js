@@ -7,8 +7,10 @@
 // for everything else. The whitelist, the subgenre mappings, everything —
 // lives in the plugin's settings, so every user keeps their own taste.
 import { WHITELIST } from "./lib/genre-data.js";
-import { normaliseGenreTag, lookupFor, normaliseKey } from "./lib/genres.js";
+import { normaliseGenreTag, writeApprovedGenres, lookupFor, normaliseKey } from "./lib/genres.js";
 import { sweepGenres } from "./lib/sweep.js";
+import { artistKey, dominantFor, loadMap, saveMap, recordVote, backfillArtistMap } from "./lib/artist-map.js";
+import path from "node:path";
 
 // "Electronic, Indie Pop" or one genre per line -> extra whitelist entries.
 function parseGenres(value) {
@@ -81,18 +83,44 @@ export default {
     // genres, so this is the one hook that always runs after the stamp. Never
     // throws: a failed file just logs, since three failures turn the plugin
     // off.
-    async "download.finished"({ settings, track }) {
+    async "download.finished"({ settings, libraryFolder, dataFolder, track }) {
       const filePath = track && track.path;
       if (!filePath) return;
       const dryRun = settings.dryRun === true;
       try {
-        const result = await normaliseGenreTag(filePath, { dryRun, lookup: lookupFromSettings(settings) });
+        let result = null;
+        let source = "whitelist";
+        // With the artist rule on, a download by an artist the Library
+        // already knows keeps that artist's genres, whatever the album's
+        // provider genres said.
+        if (settings.useArtistGenres === true && libraryFolder && filePath.startsWith(libraryFolder)) {
+          const map = await loadMap(dataFolder);
+          const artistGenres = dominantFor(map, artistKey(track.artist));
+          if (artistGenres && artistGenres.length) {
+            result = await writeApprovedGenres(filePath, artistGenres, { dryRun });
+            source = "artist";
+          }
+        }
+        if (!result) {
+          result = await normaliseGenreTag(filePath, { dryRun, lookup: lookupFromSettings(settings) });
+        }
+        // the download votes its final genres into the artist map
+        if (!dryRun && libraryFolder && filePath.startsWith(libraryFolder)) {
+          const map = await loadMap(dataFolder);
+          const mod = await import("./lib/genres.js");
+          const finalTokens = mod.splitGenres(mod.storedGenres(filePath));
+          const approved = mod.canonicalise(finalTokens, lookupFromSettings(settings));
+          if (approved.length) {
+            recordVote(map, path.basename(path.dirname(path.dirname(filePath))), approved);
+            await saveMap(dataFolder, map);
+          }
+        }
         if (!result) {
           console.log("Skipped genre normalisation for " + filePath + ": a format the plugin can't tag.");
         } else if (result.changed) {
           console.log(
             "Genres for " + filePath + (dryRun ? " (dry run): " : ": ") +
-              (result.before || "<none>") + " -> " + result.after,
+              (result.before || "<none>") + " -> " + result.after + " (" + source + ")",
           );
         }
       } catch (error) {
@@ -101,24 +129,34 @@ export default {
     },
   },
 
-  // Every 15 minutes, normalise the genre tags of every library file changed
-  // since the last run. The download.finished event already fixes Aurral's
-  // own downloads; the sweep catches the rest — Lidarr imports its own
-  // downloads into the Library folder and tags them with its own genres
-  // after the event could ever fire, and so do any manual copies.
+  // Every 15 minutes: normalise the genre tags of every library file changed
+  // since the last run, then spend what's left of the run walking the Library
+  // to keep the artist->genres map current. The download.finished event
+  // already fixes Aurral's own downloads; the sweep catches the rest —
+  // Lidarr imports its own downloads into the Library folder and tags them
+  // with its own genres after the event could ever fire, Tidarr writes its
+  // own downloads straight into the Library folder, and so do manual copies.
   async scheduled({ settings, libraryFolder, dataFolder }) {
+    const dryRun = settings.dryRun === true;
     try {
       const summary = await sweepGenres({
         libraryFolder,
         dataFolder,
-        dryRun: settings.dryRun === true,
+        dryRun,
         lookup: lookupFromSettings(settings),
+        useArtistGenres: settings.useArtistGenres === true,
+        budgetMs: 5 * 60 * 1000,
       });
       if (summary.changed || summary.candidates) {
         console.log(
           "Genre sweep: " + summary.checked + " of " + summary.candidates +
-            " changed file(s) checked, " + summary.changed + " normalised.",
+            " changed file(s) checked, " + summary.changed + " normalised" +
+            (summary.artistKept ? ", " + summary.artistKept + " kept on the artist's genres" : "") + ".",
         );
+      }
+      if (!dryRun && settings.useArtistGenres === true) {
+        const complete = await backfillArtistMap({ libraryFolder, dataFolder, lookup: lookupFromSettings(settings), budgetMs: 3 * 60 * 1000 });
+        if (complete) console.log("Artist genre map is up to date with the Library.");
       }
     } catch (error) {
       console.log("Genre sweep failed: " + (error && error.message ? error.message : error));

@@ -48,7 +48,10 @@ export function buildLookup({ approvedGenres = [], extraAliases = {} } = {}) {
     return found ?? target;
   };
   for (const [alias, targets] of Object.entries(ALIASES)) {
-    lookup.set(alias, targets.map(resolveTarget));
+    // A whitelisted genre outranks an alias with the same key, so promoting a
+    // subgenre like "Detroit Techno" to the whitelist keeps it as itself
+    // instead of collapsing to its parent.
+    if (!lookup.has(alias)) lookup.set(alias, targets.map(resolveTarget));
   }
   for (const [alias, targets] of Object.entries(extraAliases)) {
     const key = normaliseKey(alias);
@@ -184,19 +187,39 @@ export async function normaliseGenreTag(filePath, { dryRun = false, lookup } = {
     const stored = storedGenres(filePath);
     const tokens = splitGenres(stored);
     const approved = canonicalise(tokens, lookup);
+    if (!approved.length) return { changed: false, before: tokens.join(";"), after: "" };
+    return await writeApprovedGenres(filePath, approved, { dryRun });
+  } catch (error) {
+    if (error instanceof UnsupportedFile || /unsupported format/i.test(String(error?.message)))
+      return null;
+    throw error;
+  }
+}
+
+// Writes an explicit list of approved genres to the file, whatever the tag
+// holds now — how the artist-consistency rule lands on a new download. Like
+// normaliseGenreTag: { changed, before, after }, null for untaggable files,
+// and no write when the tag already holds exactly these genres.
+export async function writeApprovedGenres(filePath, values, { dryRun = false } = {}) {
+  const kind = kindOf(filePath);
+  if (kind === "other") return null;
+  try {
+    const stored = storedGenres(filePath);
+    const tokens = splitGenres(stored);
+    const current = canonicalise(tokens);
     const before = tokens.join(";");
-    const after = approved.join(";");
-    if (before === after || !approved.length) return { changed: false, before, after };
+    const after = [...values].join(";");
+    if (current.join(";") === after || !after) return { changed: false, before, after };
     const changes = await rewrite(filePath, (file) => {
       const tags = tagsOf(file, kind, false);
-      if (tags.xiph) tags.xiph.setFieldAsStrings(GENRE_SPEC.xiph, ...approved);
-      if (tags.apple) tags.apple.genres = [...approved];
+      if (tags.xiph) tags.xiph.setFieldAsStrings(GENRE_SPEC.xiph, ...values);
+      if (tags.apple) tags.apple.genres = [...values];
       if (tags.id3) {
         // ID3v2.3 has no list values, so the values join with "/", which every
         // reader treats as a separator again.
-        const values = tags.id3.version >= 4 ? approved : [approved.join("/")];
+        const written = tags.id3.version >= 4 ? values : [values.join("/")];
         tags.id3.removeFrames(Id3v2FrameIdentifiers.TCON);
-        tags.id3.setTextFrame(Id3v2FrameIdentifiers.TCON, ...values);
+        tags.id3.setTextFrame(Id3v2FrameIdentifiers.TCON, ...written);
       }
       return [1];
     }, { dryRun });
