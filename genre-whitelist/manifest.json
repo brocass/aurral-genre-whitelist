@@ -1,7 +1,7 @@
 {
   "id": "genre-whitelist",
   "name": "Genre Whitelist",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "api": 1,
   "description": "Keeps every file's genre tag inside the approved whitelist. Normalises tags after every download and sweeps the Library every 15 minutes for files other tools retag, like Lidarr's imports.",
   "repository": "https://github.com/brocass/aurral-genre-whitelist",

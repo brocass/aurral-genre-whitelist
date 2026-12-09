@@ -1,6 +1,5 @@
 // Your approved genres and subgenre mappings, from /home/steven/Documents/genres.txt
-// and normalize-genres.py. This is a personal plugin, so the defaults are
-// personal on purpose; the plugin's settings can override or extend them.
+// and normalize-genres.py. Personal plugin: the defaults are personal on purpose.
 export const WHITELIST = [
   "1970's",
   "1980's",
@@ -40,13 +39,10 @@ export const WHITELIST = [
   "Techno",
   "Trip Hop",
   "UK Garage",
-  "Classical",
-  "Hardcore",
-  "Bleep Techno",
-  "Detroit Techno"
+  "Detroit Techno",
+  "Broca"
 ];
 
-// Key: the normalised key of a raw genre. Value: the approved genres it stands for.
 // Whitelist entries outrank aliases with the same key (handled in genres.js).
 export const ALIASES = {
   "d and b": [
